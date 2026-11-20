@@ -85,3 +85,5 @@ out/
 .parcel-cache/
 .eslintcache
 *.tsbuildinfo
+# Nested GitHub Classroom repos in SO pracownie
+5_sem/so/pracownie/*/systemy-operacyjne-*
