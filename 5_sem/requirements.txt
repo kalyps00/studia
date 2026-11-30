@@ -14,3 +14,7 @@ ucimlrepo
 nbstripout
 statsmodels
 tabulate
+dask[dataframe]
+graphviz
+pyspark
+pyarrow

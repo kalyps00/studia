@@ -8,7 +8,8 @@ Co robi ext2 przy tworzeniu dowiązania twardego:
 Co robi ext2 przy tworzeniu dowiązania symbolicznego (symlink):
 
 - Alokuje nowy, osobny i-węzeł (zapala bit w bitmapie i-węzłów), ustawia jego typ (i_mode) na dowiązanie symboliczne (S_IFLNK) i ustawia i_links_count = 1.
-- Zapisuje ścieżkę docelową jako zawartość dowiązania (pole i_size to długość tej ścieżki).
+- Zapisuje ścStage 2: LLM-generated bot program
+  ieżkę docelową jako zawartość dowiązania (pole i_size to długość tej ścieżki).
 - Dodaje nowy wpis w katalogu wskazujący na ten nowy i-węzeł.
 - Nie modyfikuje i-węzła celu - plik docelowy nie musi nawet istnieć ani leżeć na tym samym systemie plików.
 
@@ -31,5 +32,5 @@ Kiedy jądro wykrywa pętlę i zwraca błąd ELOOP:
 Czemu pętli nie da się zrobić dowiązaniem twardym:
 
 - System operacyjny zabrania tworzenia dowiązań twardych do katalogów (link na katalogu zwraca EPERM; wyjątkiem są wpisy . oraz .. zarządzane przez jądro).
-- Dzięki temu hierarchia katalogów zawsze pozostaje drzewem (bez cykli), a każdy katalog ma dokładnie jednego rodzica (jednoznaczny wpis ..).
+- Dzięki temu hierarchia katalogów zawsze pozostaje drzewem (bez cykli), a każdy katalog ma dokładnie jednego rodzica.
 - Pozwala to zwalniać miejsce na dysku prostym zliczaniem referencji (i_links_count). Gdyby cykle katalogów były możliwe, odcięty od korzenia cykl miałby i_links_count > 0 i nigdy by się nie usunął
