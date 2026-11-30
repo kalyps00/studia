@@ -18,3 +18,4 @@ dask[dataframe]
 graphviz
 pyspark
 pyarrow
+ipympl
