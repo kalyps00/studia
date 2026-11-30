@@ -38,4 +38,4 @@ Co pokazuje wydruk polecenia htree:
 
 - Zakresy hashów dla poszczególnych bloków (np. Entry #0: Hash 0x00000000, block 1; Entry #1: Hash 0x..., block ...).
 
-- Zawartość kolejnych bloków liści (Leaf block ...), wypisującą konkretne nazwy plików, ich wyliczone hashe oraz numery i-węzłów.
+- Zawartość kolejnych bloków liści, wypisującą konkretne nazwy plików, ich wyliczone hashe oraz numery i-węzłów.
