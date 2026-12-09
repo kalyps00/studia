@@ -1,0 +1,18 @@
+[package]
+name = "logo"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+csscolorparser = "0.7"
+logos = "0.15"
+rand = "0.9"
+rand_chacha = "0.9"
+svg = "0.18"
+thiserror = "2"
+unicase = "2"
+
+[dev-dependencies]
+approx = "0.5"
+roxmltree = "0.20"
