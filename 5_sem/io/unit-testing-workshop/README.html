@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unit Testing Workshop – practical part</title>
+<style>
+  :root { --fg: #1f2933; --muted: #616e7c; --accent: #2563eb; --accent2: #0f766e; --line: #e4e7eb; --row: #f7f9fb; --code-bg: #0f172a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--fg); background: #f3f4f6; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 980px; margin: 32px auto; background: #fff; padding: 40px 56px 56px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); border-top: 6px solid var(--accent); }
+  h1 { font-size: 34px; line-height: 1.2; color: var(--accent); margin: 0 0 12px; }
+  h2 { font-size: 26px; color: var(--accent); margin: 36px 0 10px; padding-top: 8px; }
+  h3 { font-size: 20px; margin: 26px 0 8px; color: #1e3a8a; }
+  h4 { font-size: 17px; margin: 20px 0 6px; }
+  hr { border: none; border-top: 1px solid var(--line); margin: 32px 0 0; }
+  a { color: var(--accent); }
+  strong { color: #0b4f4a; }
+  code { font-family: "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace; font-size: .88em; background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); color: #e2e8f0; padding: 14px 18px; border-radius: 8px; overflow-x: auto; font-size: 14px; line-height: 1.5; }
+  pre code { background: none; padding: 0; font-size: 1em; color: inherit; }
+  pre .c { color: #94a3b8; font-style: italic; } pre .k { color: #c084fc; } pre .s { color: #86efac; } pre .a { color: #fbbf24; }
+  .tablewrap { overflow-x: auto; margin: 12px 0; }
+  table { border-collapse: collapse; font-size: 15px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 12px; text-align: left; vertical-align: top; }
+  th { background: #eef2ff; color: #1e3a8a; }
+  td:first-child { white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--row); }
+  blockquote { margin: 12px 0; padding: 10px 16px; border-left: 5px solid var(--accent2); background: #f0fdfa; }
+  li { margin: 3px 0; }
+  ul.checklist { list-style: none; padding-left: 4px; }
+  ul.checklist input { margin-right: 6px; transform: scale(1.15); }
+  nav.toc { background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: 12px 20px; margin: 16px 0 8px; display: inline-block; }
+  nav.toc ol { margin: 6px 0 0; padding-left: 22px; }
+  nav.toc a { text-decoration: none; }
+  @media (max-width: 700px) { main { margin: 0; padding: 24px 18px; border-radius: 0; } }
+  @media print { body { background: #fff; } main { box-shadow: none; margin: 0; max-width: none; padding: 0; border: none; } pre { white-space: pre-wrap; } h2 { break-after: avoid; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1 id="unit-testing-workshop-practical-part">Unit Testing Workshop – practical part</h1>
+<p>A tiny Java project with ready-to-run tests. You don't need to know Java; if you can read any C-like language you'll be fine. Everything Java-specific you need is on this page.</p>
+<nav class="toc"><strong>Contents</strong><ol><li><a href="#1-setup-do-this-before-the-workshop-it-takes-5-minutes">Setup (do this BEFORE the workshop, it takes ~5 minutes)</a></li><li><a href="#2-useful-commands">Useful commands</a></li><li><a href="#3-project-layout">Project layout</a></li><li><a href="#4-java-in-5-minutes-just-what-you-need-here">Java in 5 minutes (just what you need here)</a></li><li><a href="#5-junit-cheat-sheet">JUnit cheat sheet</a></li><li><a href="#6-exercises">Exercises</a></li><li><a href="#7-done-early-ideas">Done early? Ideas</a></li></ol></nav><hr>
+<h2 id="1-setup-do-this-before-the-workshop-it-takes-5-minutes">1. Setup (do this BEFORE the workshop, it takes ~5 minutes)</h2>
+<p>The <strong>only</strong> thing you need to install is a <strong>Java Development Kit (JDK), version 17 or newer</strong> (21 or 25 recommended). Gradle (the build tool) and JUnit (the test library) download themselves.</p>
+<div class="tablewrap"><table><thead><tr><th>OS</th><th>Easiest way to install</th></tr></thead><tbody><tr><td>any</td><td>Download the installer from <a href="https://adoptium.net">https://adoptium.net</a> (Temurin JDK 21 or 25 – choose <strong>JDK</strong>, not JRE)</td></tr><tr><td>macOS</td><td><code>brew install --cask temurin</code></td></tr><tr><td>Windows</td><td><code>winget install EclipseAdoptium.Temurin.21.JDK</code></td></tr><tr><td>Linux (Debian/Ubuntu)</td><td><code>sudo apt install openjdk-21-jdk</code></td></tr></tbody></table></div>
+<p>Check it works – this should print version 17 or higher:</p>
+<pre class="plain"><code>java -version</code></pre>
+<p>Then unzip the project, open a terminal <strong>in the unzipped folder</strong> (the one with this README.html) and run:</p>
+<div class="tablewrap"><table><thead><tr><th>macOS / Linux</th><th>Windows (cmd or PowerShell)</th></tr></thead><tbody><tr><td><code>./gradlew test</code></td><td><code>gradlew.bat test</code></td></tr></tbody></table></div>
+<p>The first run downloads Gradle and JUnit (~150 MB, <strong>needs internet</strong>) and takes a minute or two. Following runs take a few seconds. You should see a list of tests marked <code>PASSED</code> and finally <code>BUILD SUCCESSFUL</code>. <strong>If you get that far, you're ready for the workshop.</strong></p>
+<h3 id="troubleshooting">Troubleshooting</h3>
+<ul><li><code>permission denied: ./gradlew</code> (macOS/Linux) → run <code>chmod +x gradlew</code> once, or use <code>sh gradlew test</code>.</li><li><code>JAVA_HOME is not set</code> / <code>java: command not found</code> → the JDK isn't on your PATH. Re-open the terminal after installing; on Windows re-run the installer and enable "Set JAVA_HOME".</li><li><code>Unsupported class file major version</code> / Gradle complains about the Java version → you have Java older than 17. Install a newer JDK.</li><li>Behind a corporate proxy? See <a href="https://docs.gradle.org/current/userguide/networking.html">https://docs.gradle.org/current/userguide/networking.html</a>.</li></ul>
+<h3 id="editor">Editor</h3>
+<p>Any editor works – you only edit <code>.java</code> files and run <code>./gradlew test</code> in a terminal. If you want click-to-run tests and auto-complete: <strong>IntelliJ IDEA Community</strong> (File → Open → select this folder) or <strong>VS Code</strong> with the "Extension Pack for Java". Both import the project automatically.</p>
+<hr>
+<h2 id="2-useful-commands">2. Useful commands</h2>
+<pre class="plain"><code>./gradlew test                                   <span class="c"># run all tests</span>
+./gradlew test --tests "*ParkingFee*"            <span class="c"># run tests from classes matching a pattern</span>
+./gradlew test --tests "*OrderTest.payingANewOrderMakesItPaid"   <span class="c"># run a single test</span></code></pre>
+<p>After every run an HTML report is in <code>build/reports/tests/test/index.html</code> – open it in a browser.</p>
+<p>(On Windows replace <code>./gradlew</code> with <code>gradlew.bat</code>.)</p>
+<hr>
+<h2 id="3-project-layout">3. Project layout</h2>
+<pre class="plain"><code>src/main/java/workshop/examples/     code used in the examples (believed to be correct)
+    PasswordValidator.java
+    ShoppingCart.java
+src/test/java/workshop/examples/     EXAMPLE TESTS – read these first, in order
+    Example1_PasswordValidatorBasicsTest.java          basics, assertions, exceptions
+    Example2_PasswordValidatorParameterizedTest.java   table-driven tests
+    Example3_ShoppingCartTest.java                     objects with state, setup, grouping
+
+src/main/java/workshop/exercises/    code YOU will test (it may contain bugs!)
+    ParkingFeeCalculator.java        Exercise 1
+    Order.java                       Exercise 2
+    DiscountCalculator.java          Exercise 3
+src/test/java/workshop/exercises/    YOUR TESTS go here (each file has a starter test)</code></pre>
+<p>Rule of the game: <strong>write tests from the specification below, not from the code.</strong> The specification says what <em>should</em> happen. If a test you wrote from the spec fails, you've most likely found a bug – that's a success, not a problem. Don't "fix" the expected value to make the test green.</p>
+<hr>
+<h2 id="4-java-in-5-minutes-just-what-you-need-here">4. Java in 5 minutes (just what you need here)</h2>
+<pre class="java"><code><span class="k">int</span> minutes = 90;                  <span class="c">// whole number (32-bit, max ~2.1 billion)</span>
+<span class="k">boolean</span> weekend = true;            <span class="c">// true / false</span>
+String name = <span class="s">"apple"</span>;             <span class="c">// text</span>
+List&lt;String&gt; names = List.of(<span class="s">"a"</span>, <span class="s">"b"</span>);   <span class="c">// immutable list</span>
+Order order = <span class="k">new</span> Order();         <span class="c">// create an object</span>
+order.pay();                       <span class="c">// call a method on it</span>
+<span class="k">int</span> fee = calculator.calculateFeeCents(90, false);   <span class="c">// call a method that returns a value</span>
+Status s = Status.PAID;            <span class="c">// enum = fixed set of named values</span>
+
+<span class="k">if</span> (minutes &gt; 15) { ... } <span class="k">else</span> { ... }
+<span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; 10; i++) { ... }
+
+<span class="c">// "Lambda" - a piece of code passed as an argument, to be run later by someone else.</span>
+<span class="c">// In tests you only need it for assertThrows / assertAll:</span>
+() -&gt; order.pay()</code></pre>
+<ul><li>Every statement ends with <code>;</code>. Blocks use <code>{ }</code>.</li><li>Integer division rounds down: <code>7 / 2 == 3</code>. <code>%</code> is the remainder: <code>7 % 2 == 1</code>.</li><li>Errors are signalled with <strong>exceptions</strong>, e.g. <code>throw new IllegalArgumentException("...")</code>. <code>IllegalArgumentException</code> = "you passed a bad value", <code>IllegalStateException</code> = "you can't do that <em>now</em>".</li><li>Money in this project is always an <code>int</code> number of <strong>cents</strong> (<code>1999</code> = 19.99). Never use floating point for money.</li></ul>
+<hr>
+<h2 id="5-junit-cheat-sheet">5. JUnit cheat sheet</h2>
+<pre class="java"><code><span class="k">import</span> <span class="k">static</span> org.junit.jupiter.api.Assertions.*;   <span class="c">// all assertions</span>
+<span class="k">import</span> org.junit.jupiter.api.Test;
+
+<span class="k">class</span> SomethingTest {                    <span class="c">// test class – usually named &lt;ClassUnderTest&gt;Test</span>
+
+    <span class="a">@Test</span>                                <span class="c">// marks a test</span>
+    <span class="k">void</span> describesTheScenarioAndExpectedResult() {
+        <span class="c">// Arrange</span>
+        ShoppingCart cart = <span class="k">new</span> ShoppingCart();
+        <span class="c">// Act</span>
+        cart.addItem(<span class="s">"apple"</span>, 150, 2);
+        <span class="c">// Assert</span>
+        assertEquals(300, cart.totalCents());   <span class="c">// (EXPECTED, ACTUAL)</span>
+    }
+}</code></pre>
+<div class="tablewrap"><table><thead><tr><th>What</th><th>How</th></tr></thead><tbody><tr><td>values are equal</td><td><code>assertEquals(expected, actual)</code></td></tr><tr><td>condition holds</td><td><code>assertTrue(x)</code> / <code>assertFalse(x)</code></td></tr><tr><td>an exception is thrown</td><td><code>assertThrows(IllegalStateException.class, () -&gt; order.ship());</code></td></tr><tr><td>check many things, report all failures</td><td><code>assertAll(() -&gt; assertEquals(..), () -&gt; assertTrue(..));</code></td></tr><tr><td>add a message shown on failure</td><td><code>assertEquals(400, fee, "one started hour on a weekday");</code></td></tr><tr><td>run code before every test</td><td>method annotated with <code>@BeforeEach</code></td></tr><tr><td>skip a test</td><td><code>@Disabled("reason")</code></td></tr><tr><td>readable name in reports</td><td><code>@DisplayName("15 minutes is still free")</code></td></tr><tr><td>group tests</td><td>inner class annotated with <code>@Nested</code></td></tr><tr><td>table of inputs</td><td><code>@ParameterizedTest</code> + <code>@CsvSource({"15, false, 0", "16, false, 400"})</code></td></tr><tr><td>one input per run</td><td><code>@ParameterizedTest</code> + <code>@ValueSource(ints = {-1, 0, 1})</code></td></tr><tr><td>every value of an enum</td><td><code>@ParameterizedTest</code> + <code>@EnumSource(Order.Status.class)</code></td></tr></tbody></table></div>
+<p>A failing assertion prints e.g. <code>expected: &lt;0&gt; but was: &lt;400&gt;</code> together with the line number.</p>
+<hr>
+<h2 id="6-exercises">6. Exercises</h2>
+<p>Work in pairs if you like. Start with Exercise 1. Exercises 2 and 3 are for when you finish. For every exercise: <strong>design the scenarios first</strong> (on paper, as in part 1), <strong>then</strong> write the tests.</p>
+<h3 id="exercise-1">Exercise 1: Parking fee — <code>ParkingFeeCalculator.calculateFeeCents(int minutesParked, boolean weekend)</code></h3>
+<p>The car park charges as follows. The result is the fee in <strong>cents</strong>.</p>
+<ol><li><code>minutesParked</code> is the length of the stay in whole minutes. <code>weekend</code> is <code>true</code> if the car <strong>entered</strong> the car park on a Saturday or Sunday (the rate is decided only by the day of entry).</li><li>A negative parking time is invalid → <code>IllegalArgumentException</code>.</li><li>The maximum stay is <strong>30 days</strong> (43&nbsp;200 minutes, inclusive). Anything longer is invalid → <code>IllegalArgumentException</code>.</li><li><strong>Grace period:</strong> stays of <strong>up to and including 15 minutes</strong> are free.</li><li>Longer stays are charged <strong>per started hour</strong>, counted from the start of the stay (16 minutes = 1 started hour, 61 minutes = 2 started hours). Rate: <strong>4.00 per hour on weekdays</strong>, <strong>2.50 per hour at weekends</strong>.</li><li><strong>Daily cap:</strong> every <strong>complete 24 hours</strong> of the stay costs exactly <strong>30.00</strong>. The remaining time (less than 24 hours) is charged per started hour as in rule 5, but that remaining part <strong>never costs more than 30.00</strong> either.</li><li>The grace period applies only to the stay as a whole (25 hours 5 minutes on a weekday = 30.00 + 4.00 + 4.00).</li></ol>
+<h3 id="exercise-2">Exercise 2: Order lifecycle — <code>Order</code></h3>
+<p>An order moves through statuses <code>NEW</code>, <code>PAID</code>, <code>SHIPPED</code>, <code>DELIVERED</code>, <code>CANCELLED</code>. Operations: <code>pay()</code>, <code>ship()</code>, <code>deliver()</code>, <code>cancel()</code>. Queries: <code>getStatus()</code>, <code>isRefundDue()</code>.</p>
+<ol><li>A new order has status <code>NEW</code> and no refund is due.</li><li><code>pay()</code> moves <code>NEW</code> → <code>PAID</code>.</li><li><code>ship()</code> moves <code>PAID</code> → <code>SHIPPED</code>.</li><li><code>deliver()</code> moves <code>SHIPPED</code> → <code>DELIVERED</code>.</li><li><code>cancel()</code> moves <code>NEW</code> → <code>CANCELLED</code> (no refund is due) and <code>PAID</code> → <code>CANCELLED</code> (a refund <strong>is</strong> due). Orders that were already shipped cannot be cancelled (they have to be returned – not part of this system).</li><li><code>DELIVERED</code> and <code>CANCELLED</code> are final: no operation is allowed any more.</li><li><strong>Any operation not listed above is rejected</strong> with <code>IllegalStateException</code>, and in that case the order stays exactly as it was (same status, same refund flag).</li></ol>
+<h3 id="exercise-3">Exercise 3: Discounts — <code>DiscountCalculator.finalPriceCents(int orderTotalCents, boolean loyaltyMember, boolean hasCoupon)</code></h3>
+<p>Returns the price the customer pays, in <strong>cents</strong>.</p>
+<ol><li>A negative order total is invalid → <code>IllegalArgumentException</code>. Order totals up to <strong>10&nbsp;000&nbsp;000.00</strong> must be supported.</li><li><strong>Loyalty members</strong> get <strong>10 %</strong> off.</li><li><strong>Large orders</strong> – order total of <strong>200.00 or more</strong> – get <strong>5 %</strong> off. This combines with the loyalty discount (a member with a large order gets 15 %).</li><li>The percentage discount is calculated from the order total and <strong>rounded down to a whole cent</strong> (e.g. 10 % of 9.99 is 0.99).</li><li>A <strong>coupon</strong> is worth <strong>15.00</strong> off. A coupon <strong>cannot be combined</strong> with percentage discounts: a customer who has a coupon gets <strong>either</strong> the coupon <strong>or</strong> the percentage discount – <strong>whichever saves the customer more</strong>.</li><li>The final price is <strong>never below 0.00</strong>.</li></ol>
+<hr>
+<h2 id="7-done-early-ideas">7. Done early? Ideas</h2>
+<ul><li>Count your tests per exercise – did you cover every equivalence class, boundary, table row / state-table cell?</li><li>Now read the implementation. Can you find a case your tests missed? Write a test for it.</li><li>Fix the bugs you found in <code>src/main/java/workshop/exercises</code> and watch your tests turn green.</li><li>Would your tests still catch the bug if someone changed <code>&lt;</code> to <code>&lt;=</code> somewhere in the code? (This idea is called <em>mutation testing</em>.)</li></ul>
+</main>
+</body>
+</html>
