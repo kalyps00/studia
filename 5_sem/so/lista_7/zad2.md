@@ -4,7 +4,9 @@ sudo debugfs /dev/sda4
 
 1. **Fragmentacja i grupy bloków:**
    - `freefrag` - histogram wolnych zakresów (dużo małych = duża fragmentacja).
+     ```bash
      sudo sync && sudo debugfs -R "freefrag" /dev/sda4
+     ```
    - `stats` - superblok, flagi systemu plików i opis grup bloków.
 
 2. **Zakresy dużego pliku:**
