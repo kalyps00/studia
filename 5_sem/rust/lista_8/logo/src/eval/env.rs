@@ -13,6 +13,7 @@ pub struct Env {
     procs: HashMap<UniCase<String>, ProcDef>,
     frames: Vec<HashMap<UniCase<String>, Value>>,
     repcounts: Vec<usize>,
+    slots: Vec<Value>,
     rng: ChaCha8Rng,
 }
 
@@ -26,6 +27,7 @@ impl Env {
             procs: HashMap::new(),
             frames: Vec::new(),
             repcounts: Vec::new(),
+            slots: Vec::new(),
             rng,
         }
     }
@@ -75,6 +77,18 @@ impl Env {
 
     pub fn current_repcount(&self) -> Option<usize> {
         self.repcounts.last().copied()
+    }
+
+    pub fn push_slot(&mut self, value: Value) {
+        self.slots.push(value);
+    }
+
+    pub fn pop_slot(&mut self) {
+        self.slots.pop();
+    }
+
+    pub fn current_slot(&self) -> Option<&Value> {
+        self.slots.last()
     }
 
     pub fn random_int(&mut self, upper_exclusive: u64) -> u64 {

@@ -4,7 +4,7 @@ use unicase::UniCase;
 use crate::error::{LogoError, Result, Span};
 use crate::eval::builtins::{Builtin, builtin_arities, lookup_builtin};
 use crate::eval::value::Value;
-use crate::syntax::ast::{BinOp, Expr, ProcDef, Program, Stmt, UnaryOp};
+use crate::syntax::ast::{Arity, BinOp, Expr, Param, ProcDef, Program, Stmt, UnaryOp};
 use crate::syntax::token::{Spanned, Token};
 
 pub fn parse(tokens: &[Spanned<Token>]) -> Result<Program> {
@@ -17,7 +17,42 @@ pub fn parse(tokens: &[Spanned<Token>]) -> Result<Program> {
     parser.parse_program()
 }
 
-fn collect_arities(tokens: &[Spanned<Token>]) -> Result<HashMap<UniCase<String>, usize>> {
+fn is_opt_param_at(tokens: &[Spanned<Token>], idx: usize) -> bool {
+    matches!(
+        (tokens.get(idx), tokens.get(idx + 1)),
+        (
+            Some(Spanned {
+                node: Token::LBracket,
+                ..
+            }),
+            Some(Spanned {
+                node: Token::Var(_),
+                ..
+            })
+        )
+    )
+}
+
+fn skip_balanced_brackets(tokens: &[Spanned<Token>], start: usize) -> Result<usize> {
+    let mut depth = 1usize;
+    let mut j = start + 1;
+    while j < tokens.len() && depth > 0 {
+        match tokens[j].node {
+            Token::LBracket => depth += 1,
+            Token::RBracket => depth -= 1,
+            _ => {}
+        }
+        j += 1;
+    }
+    if depth != 0 {
+        return Err(LogoError::ParseEof {
+            message: "unclosed '['".into(),
+        });
+    }
+    Ok(j)
+}
+
+fn collect_arities(tokens: &[Spanned<Token>]) -> Result<HashMap<UniCase<String>, Arity>> {
     let mut arities = builtin_arities();
     let mut i = 0;
     let mut bracket_depth = 0usize;
@@ -42,17 +77,17 @@ fn collect_arities(tokens: &[Spanned<Token>]) -> Result<HashMap<UniCase<String>,
         }
 
         let name_tok = tokens.get(i + 1).ok_or_else(|| LogoError::ParseEof {
-            message: "oczekiwano nazwy procedury po 'to'".into(),
+            message: "expected proc name".into(),
         })?;
         let Token::Word(name) = &name_tok.node else {
             return Err(LogoError::Parse {
                 span: name_tok.span.clone(),
-                message: "nazwa procedury po 'to' musi być słowem".into(),
+                message: "proc name must be a word".into(),
             });
         };
 
         let mut j = i + 2;
-        let mut params = 0;
+        let mut required = 0;
         while matches!(
             tokens.get(j),
             Some(Spanned {
@@ -60,11 +95,20 @@ fn collect_arities(tokens: &[Spanned<Token>]) -> Result<HashMap<UniCase<String>,
                 ..
             })
         ) {
-            params += 1;
+            required += 1;
             j += 1;
         }
 
-        arities.insert(UniCase::new(name.clone()), params);
+        let mut optional = 0;
+        while is_opt_param_at(tokens, j) {
+            j = skip_balanced_brackets(tokens, j)?;
+            optional += 1;
+        }
+
+        arities.insert(
+            UniCase::new(name.clone()),
+            Arity::new(required, required, Some(required + optional)),
+        );
         i = j;
     }
 
@@ -74,12 +118,16 @@ fn collect_arities(tokens: &[Spanned<Token>]) -> Result<HashMap<UniCase<String>,
 struct Parser<'a> {
     tokens: &'a [Spanned<Token>],
     pos: usize,
-    arities: HashMap<UniCase<String>, usize>,
+    arities: HashMap<UniCase<String>, Arity>,
 }
 
 impl<'a> Parser<'a> {
     fn peek(&self) -> Option<&'a Spanned<Token>> {
         self.tokens.get(self.pos)
+    }
+
+    fn peek_at(&self, offset: usize) -> Option<&'a Spanned<Token>> {
+        self.tokens.get(self.pos + offset)
     }
 
     fn next(&mut self) -> Option<&'a Spanned<Token>> {
@@ -100,7 +148,7 @@ impl<'a> Parser<'a> {
         if &tok.node != expected {
             return Err(LogoError::Parse {
                 span: tok.span.clone(),
-                message: format!("{msg}, otrzymano {:?}", tok.node),
+                message: format!("{msg}, got {:?}", tok.node),
             });
         }
         Ok(())
@@ -111,7 +159,7 @@ impl<'a> Parser<'a> {
         let Token::Word(name) = &tok.node else {
             return Err(LogoError::Parse {
                 span: tok.span.clone(),
-                message: format!("{message}, otrzymano {:?}", tok.node),
+                message: format!("{message}, got {:?}", tok.node),
             });
         };
         Ok((name.clone(), tok.span.clone()))
@@ -143,7 +191,7 @@ impl<'a> Parser<'a> {
 
     fn parse_proc_def(&mut self) -> Result<ProcDef> {
         self.next();
-        let (name, _) = self.expect_word("oczekiwano nazwy procedury po 'to'")?;
+        let (name, _) = self.expect_word("expected proc name")?;
 
         let mut params = Vec::new();
         while let Some(Spanned {
@@ -151,15 +199,35 @@ impl<'a> Parser<'a> {
             ..
         }) = self.peek()
         {
-            params.push(param.clone());
+            params.push(Param {
+                name: param.clone(),
+                default: None,
+            });
             self.next();
+        }
+
+        while is_opt_param_at(self.tokens, self.pos) {
+            self.next();
+            let Some(Spanned {
+                node: Token::Var(param_name),
+                ..
+            }) = self.next()
+            else {
+                unreachable!()
+            };
+            let default = self.parse_expr()?;
+            self.expect_token(&Token::RBracket, "expected ']'")?;
+            params.push(Param {
+                name: param_name.clone(),
+                default: Some(default),
+            });
         }
 
         let mut body = Vec::new();
         while !self.is_word("end") {
             if self.peek().is_none() {
                 return Err(LogoError::ParseEof {
-                    message: format!("brak zamykającego 'end' dla procedury '{name}'"),
+                    message: format!("missing 'end' for '{name}'"),
                 });
             }
             body.push(self.parse_stmt()?);
@@ -170,39 +238,90 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_stmt(&mut self) -> Result<Stmt> {
-        let (name, span) = self.expect_word("oczekiwano nazwy komendy lub procedury")?;
-        let args = self.parse_call_args(&name, &span)?;
+        let tok = self.next_or_eof("expected command")?;
+        let (name, args) = match &tok.node {
+            Token::Word(name) => (name.clone(), self.parse_call_args(name, &tok.span)?),
+            Token::LParen => self.parse_paren_call()?,
+            other => {
+                return Err(LogoError::Parse {
+                    span: tok.span.clone(),
+                    message: format!("expected command, got {other:?}"),
+                });
+            }
+        };
         Ok(Stmt::Call { name, args })
     }
 
-    fn parse_call_args(&mut self, name: &str, span: &Span) -> Result<Vec<Expr>> {
-        let &arity = self
-            .arities
+    fn parse_paren_call(&mut self) -> Result<(String, Vec<Expr>)> {
+        let (name, span) = self.expect_word("expected command after '('")?;
+        let args = self.parse_paren_call_args(&name, &span)?;
+        Ok((name, args))
+    }
+
+    fn lookup_arity(&self, name: &str, span: &Span) -> Result<Arity> {
+        self.arities
             .get(&UniCase::new(name.to_string()))
+            .copied()
             .ok_or_else(|| LogoError::Parse {
                 span: span.clone(),
-                message: format!("nieznana komenda lub procedura '{name}'"),
-            })?;
-        let takes_block = matches!(lookup_builtin(name), Some(Builtin::Repeat | Builtin::If));
-
-        (0..arity)
-            .map(|idx| {
-                if takes_block && idx == 1 {
-                    self.parse_block()
-                } else {
-                    self.parse_expr()
-                }
+                message: format!("unknown command '{name}'"),
             })
+    }
+
+    fn takes_block_at_1(name: &str) -> bool {
+        matches!(
+            lookup_builtin(name),
+            Some(Builtin::Repeat | Builtin::If | Builtin::ForEach)
+        )
+    }
+
+    fn parse_arg(&mut self, takes_block: bool, idx: usize) -> Result<Expr> {
+        if takes_block && idx == 1 {
+            self.parse_block()
+        } else {
+            self.parse_expr()
+        }
+    }
+
+    fn parse_call_args(&mut self, name: &str, span: &Span) -> Result<Vec<Expr>> {
+        let arity = self.lookup_arity(name, span)?;
+        let takes_block = Self::takes_block_at_1(name);
+        (0..arity.default)
+            .map(|idx| self.parse_arg(takes_block, idx))
             .collect()
     }
 
+    fn parse_paren_call_args(&mut self, name: &str, span: &Span) -> Result<Vec<Expr>> {
+        let arity = self.lookup_arity(name, span)?;
+        let takes_block = Self::takes_block_at_1(name);
+
+        let mut args = Vec::new();
+        while !self.at_token(&Token::RParen) {
+            if self.peek().is_none() {
+                return Err(LogoError::ParseEof {
+                    message: "unclosed '('".into(),
+                });
+            }
+            args.push(self.parse_arg(takes_block, args.len())?);
+        }
+        self.next();
+
+        if !arity.accepts(args.len()) {
+            return Err(LogoError::Parse {
+                span: span.clone(),
+                message: format!("wrong arg count for '{name}': got {}", args.len()),
+            });
+        }
+        Ok(args)
+    }
+
     fn parse_block(&mut self) -> Result<Expr> {
-        self.expect_token(&Token::LBracket, "oczekiwano bloku '['")?;
+        self.expect_token(&Token::LBracket, "expected '['")?;
         let mut stmts = Vec::new();
         while !self.at_token(&Token::RBracket) {
             if self.peek().is_none() {
                 return Err(LogoError::ParseEof {
-                    message: "niedomknięty blok '[' (brak ']')".into(),
+                    message: "unclosed '['".into(),
                 });
             }
             stmts.push(self.parse_stmt()?);
@@ -214,43 +333,19 @@ impl<'a> Parser<'a> {
     fn parse_list(&mut self) -> Result<Vec<Value>> {
         let mut items = Vec::new();
         while !self.at_token(&Token::RBracket) {
-            let tok = self.next_or_eof("niedomknięta lista '[' (brak ']')")?;
+            let tok = self.next_or_eof("unclosed '['")?;
             let item = match &tok.node {
                 Token::Number(n) => Value::Number(*n),
                 Token::Word(w) => Value::Word(w.clone()),
                 Token::QuotedWord(w) => Value::Word(format!("\"{w}")),
                 Token::Var(v) => Value::Word(format!(":{v}")),
                 Token::LBracket => Value::List(self.parse_list()?),
-                Token::UnaryMinus => {
-                    if let Some(Spanned {
-                        node: Token::Number(n),
-                        span: num_span,
-                    }) = self.peek()
-                        && tok.span.end == num_span.start
-                    {
-                        let neg = -*n;
-                        self.next();
-                        Value::Number(neg)
-                    } else {
-                        Value::Word("-".into())
-                    }
+                other => {
+                    return Err(LogoError::Parse {
+                        span: tok.span.clone(),
+                        message: format!("unexpected token in list: {other:?}"),
+                    });
                 }
-                Token::Plus
-                | Token::Minus
-                | Token::Star
-                | Token::Slash
-                | Token::Lt
-                | Token::Gt
-                | Token::Eq
-                | Token::Le
-                | Token::Ge
-                | Token::Ne => Value::Word(
-                    tok.node
-                        .as_symbol_str()
-                        .expect("każdy dopasowany token ma reprezentację tekstową")
-                        .into(),
-                ),
-                Token::RBracket => unreachable!(),
             };
             items.push(item);
         }
@@ -332,13 +427,30 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_primary(&mut self) -> Result<Expr> {
-        let tok = self.next_or_eof("oczekiwano argumentu wyrażenia")?;
+        let tok = self.next_or_eof("expected expr")?;
 
         match &tok.node {
             Token::Number(n) => Ok(Expr::Number(*n)),
             Token::QuotedWord(w) => Ok(Expr::Word(w.clone())),
             Token::Var(v) => Ok(Expr::Var(v.clone())),
+            Token::Question => Ok(Expr::Slot),
             Token::LBracket => Ok(Expr::List(self.parse_list()?)),
+            Token::LParen => {
+                let is_lisp_call = matches!(
+                    self.peek(),
+                    Some(Spanned { node: Token::Word(name), .. })
+                        if self.arities.contains_key(&UniCase::new(name.clone()))
+                ) && !self.peek_at(1).is_some_and(|t| t.node.is_infix());
+
+                if is_lisp_call {
+                    let (name, args) = self.parse_paren_call()?;
+                    Ok(Expr::Call { name, args })
+                } else {
+                    let expr = self.parse_expr()?;
+                    self.expect_token(&Token::RParen, "expected ')'")?;
+                    Ok(expr)
+                }
+            }
             Token::Word(name) => {
                 let args = self.parse_call_args(name, &tok.span)?;
                 Ok(Expr::Call {
@@ -348,7 +460,7 @@ impl<'a> Parser<'a> {
             }
             other => Err(LogoError::Parse {
                 span: tok.span.clone(),
-                message: format!("nieoczekiwany token w wyrażeniu: {other:?}"),
+                message: format!("unexpected token: {other:?}"),
             }),
         }
     }
@@ -368,12 +480,23 @@ to fern :size :sign
 end
 fern 25 -1
 "#;
-        let tokens = tokenize(src).expect("lexer");
-        let program =
-            parse(&tokens).expect("parser powinien sparsować wywołania z unarnym minusem");
+        let tokens = tokenize(src).unwrap();
+        let program = parse(&tokens).unwrap();
 
         assert_eq!(program.procs.len(), 1);
-        assert_eq!(program.procs[0].params, vec!["size", "sign"]);
+        assert_eq!(
+            program.procs[0].params,
+            vec![
+                Param {
+                    name: "size".into(),
+                    default: None,
+                },
+                Param {
+                    name: "sign".into(),
+                    default: None,
+                },
+            ]
+        );
 
         assert_eq!(
             program.procs[0].body[1],

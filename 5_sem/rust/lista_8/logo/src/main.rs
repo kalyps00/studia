@@ -6,10 +6,7 @@ use logo::error::Result;
 use logo::graphics::SvgConfig;
 
 #[derive(Debug, Parser)]
-#[command(
-    name = "logo",
-    about = "Interpreter języka LOGO eksportujący grafikę do SVG"
-)]
+#[command(name = "logo", about = "Interpreter LOGO + SVG renderer")]
 struct Cli {
     input: PathBuf,
 
@@ -33,14 +30,18 @@ fn run_cli() -> Result<()> {
         width: cli.width,
         height: cli.height,
     };
-    let document = logo::render_svg_with_seed(&source, &config, cli.seed)?;
+    let result = logo::execute_full_with_seed(&source, cli.seed)?;
+    for line in &result.output {
+        println!("{line}");
+    }
+    let document = logo::graphics::to_document(&result.scene, &config);
     svg::save(&cli.output, &document)?;
     Ok(())
 }
 
 fn main() {
     if let Err(err) = run_cli() {
-        eprintln!("Błąd: {err}");
+        eprintln!("error: {err}");
         std::process::exit(1);
     }
 }

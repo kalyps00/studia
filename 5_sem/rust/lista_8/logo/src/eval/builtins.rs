@@ -2,6 +2,8 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 use unicase::UniCase;
 
+use crate::syntax::ast::Arity;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Builtin {
     ClearScreen,
@@ -16,10 +18,16 @@ pub enum Builtin {
     Left,
     Repeat,
     Repcount,
+    ForEach,
     If,
     Stop,
     Random,
     Pick,
+    EmptyP,
+    First,
+    ButFirst,
+    Sentence,
+    Print,
     SetColor,
     SetLabelHeight,
     SetTurtle,
@@ -27,39 +35,40 @@ pub enum Builtin {
     Wait,
 }
 
-const BUILTIN_SPECS: &[(&str, Builtin, usize)] = &[
-    ("clearscreen", Builtin::ClearScreen, 0),
-    ("cs", Builtin::ClearScreen, 0),
-    ("window", Builtin::Window, 0),
-    ("hideturtle", Builtin::HideTurtle, 0),
-    ("ht", Builtin::HideTurtle, 0),
-    ("showturtle", Builtin::ShowTurtle, 0),
-    ("st", Builtin::ShowTurtle, 0),
-    ("penup", Builtin::PenUp, 0),
-    ("pu", Builtin::PenUp, 0),
-    ("pendown", Builtin::PenDown, 0),
-    ("pd", Builtin::PenDown, 0),
-    ("fd", Builtin::Forward, 1),
-    ("forward", Builtin::Forward, 1),
-    ("bk", Builtin::Back, 1),
-    ("back", Builtin::Back, 1),
-    ("rt", Builtin::Right, 1),
-    ("right", Builtin::Right, 1),
-    ("lt", Builtin::Left, 1),
-    ("left", Builtin::Left, 1),
-    ("repeat", Builtin::Repeat, 2),
-    ("repcount", Builtin::Repcount, 0),
-    ("if", Builtin::If, 2),
-    ("stop", Builtin::Stop, 0),
-    ("random", Builtin::Random, 1),
-    ("pick", Builtin::Pick, 1),
-    ("setcolor", Builtin::SetColor, 1),
-    ("setpencolor", Builtin::SetColor, 1),
-    ("setpc", Builtin::SetColor, 1),
-    ("setlabelheight", Builtin::SetLabelHeight, 1),
-    ("setturtle", Builtin::SetTurtle, 1),
-    ("label", Builtin::Label, 1),
-    ("wait", Builtin::Wait, 1),
+const BUILTIN_SPECS: &[(&str, Builtin, Arity)] = &[
+    ("clearscreen", Builtin::ClearScreen, Arity::fixed(0)),
+    ("window", Builtin::Window, Arity::fixed(0)),
+    ("hideturtle", Builtin::HideTurtle, Arity::fixed(0)),
+    ("showturtle", Builtin::ShowTurtle, Arity::fixed(0)),
+    ("penup", Builtin::PenUp, Arity::fixed(0)),
+    ("pu", Builtin::PenUp, Arity::fixed(0)),
+    ("pendown", Builtin::PenDown, Arity::fixed(0)),
+    ("pd", Builtin::PenDown, Arity::fixed(0)),
+    ("fd", Builtin::Forward, Arity::fixed(1)),
+    ("forward", Builtin::Forward, Arity::fixed(1)),
+    ("bk", Builtin::Back, Arity::fixed(1)),
+    ("back", Builtin::Back, Arity::fixed(1)),
+    ("rt", Builtin::Right, Arity::fixed(1)),
+    ("right", Builtin::Right, Arity::fixed(1)),
+    ("lt", Builtin::Left, Arity::fixed(1)),
+    ("left", Builtin::Left, Arity::fixed(1)),
+    ("repeat", Builtin::Repeat, Arity::fixed(2)),
+    ("repcount", Builtin::Repcount, Arity::fixed(0)),
+    ("foreach", Builtin::ForEach, Arity::fixed(2)),
+    ("if", Builtin::If, Arity::fixed(2)),
+    ("stop", Builtin::Stop, Arity::fixed(0)),
+    ("random", Builtin::Random, Arity::fixed(1)),
+    ("pick", Builtin::Pick, Arity::fixed(1)),
+    ("emptyp", Builtin::EmptyP, Arity::fixed(1)),
+    ("first", Builtin::First, Arity::fixed(1)),
+    ("butfirst", Builtin::ButFirst, Arity::fixed(1)),
+    ("sentence", Builtin::Sentence, Arity::new(0, 2, None)),
+    ("print", Builtin::Print, Arity::new(0, 1, None)),
+    ("setcolor", Builtin::SetColor, Arity::fixed(1)),
+    ("setlabelheight", Builtin::SetLabelHeight, Arity::fixed(1)),
+    ("setturtle", Builtin::SetTurtle, Arity::fixed(1)),
+    ("label", Builtin::Label, Arity::fixed(1)),
+    ("wait", Builtin::Wait, Arity::fixed(1)),
 ];
 
 static BUILTIN_MAP: LazyLock<HashMap<UniCase<&'static str>, Builtin>> = LazyLock::new(|| {
@@ -73,7 +82,7 @@ pub fn lookup_builtin(name: &str) -> Option<Builtin> {
     BUILTIN_MAP.get(&UniCase::new(name)).copied()
 }
 
-pub fn builtin_arities() -> HashMap<UniCase<String>, usize> {
+pub fn builtin_arities() -> HashMap<UniCase<String>, Arity> {
     BUILTIN_SPECS
         .iter()
         .map(|(alias, _, arity)| (UniCase::new((*alias).to_string()), *arity))

@@ -1,5 +1,36 @@
 use crate::eval::value::Value;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Arity {
+    pub min: usize,
+    pub default: usize,
+    pub max: Option<usize>,
+}
+
+impl Arity {
+    pub const fn fixed(n: usize) -> Self {
+        Self {
+            min: n,
+            default: n,
+            max: Some(n),
+        }
+    }
+
+    pub const fn new(min: usize, default: usize, max: Option<usize>) -> Self {
+        Self { min, default, max }
+    }
+
+    pub fn accepts(self, count: usize) -> bool {
+        count >= self.min && self.max.is_none_or(|m| count <= m)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Param {
+    pub name: String,
+    pub default: Option<Expr>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Program {
     pub procs: Vec<ProcDef>,
@@ -9,7 +40,7 @@ pub struct Program {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProcDef {
     pub name: String,
-    pub params: Vec<String>,
+    pub params: Vec<Param>,
     pub body: Vec<Stmt>,
 }
 
@@ -42,6 +73,7 @@ pub enum Expr {
     Number(f64),
     Word(String),
     Var(String),
+    Slot,
     List(Vec<Value>),
     Block(Vec<Stmt>),
     Call {

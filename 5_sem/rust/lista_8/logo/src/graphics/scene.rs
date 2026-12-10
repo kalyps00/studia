@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::HashMap;
 
 use crate::graphics::turtle::{Point, Turtle};
 
@@ -14,15 +14,13 @@ pub enum DrawCmd {
         pos: Point,
         heading_deg: f64,
         font_size: f64,
-        font_family: String,
         fill: String,
-        scale: (f64, f64),
     },
 }
 
 #[derive(Debug)]
 pub struct Scene {
-    pub turtles: BTreeMap<usize, Turtle>,
+    pub turtles: HashMap<usize, Turtle>,
     pub active_turtle: usize,
     pub commands: Vec<DrawCmd>,
     pub window_mode: bool,
@@ -37,7 +35,7 @@ impl Default for Scene {
 impl Scene {
     pub fn new() -> Self {
         Self {
-            turtles: BTreeMap::from([(1, Turtle::default())]),
+            turtles: HashMap::from([(1, Turtle::default())]),
             active_turtle: 1,
             commands: Vec::new(),
             window_mode: false,
@@ -123,9 +121,7 @@ impl Scene {
             pos: turtle.pos,
             heading_deg: turtle.heading_deg,
             font_size: turtle.label_height,
-            font_family: turtle.label_font.clone(),
             fill: turtle.pen_color.clone(),
-            scale: turtle.scale,
         });
     }
 }

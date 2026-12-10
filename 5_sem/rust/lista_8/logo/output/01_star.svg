@@ -1,0 +1,9 @@
+<svg height="500" viewBox="-250 -250 500 500" width="500" xmlns="http://www.w3.org/2000/svg">
+<rect fill="white" height="500" width="500" x="-250" y="-250"/>
+<line stroke="black" stroke-linecap="round" stroke-width="1.5" x1="0" x2="0" y1="-0" y2="-100"/>
+<line stroke="black" stroke-linecap="round" stroke-width="1.5" x1="0" x2="58.77852522924732" y1="-100" y2="-19.098300562505273"/>
+<line stroke="black" stroke-linecap="round" stroke-width="1.5" x1="58.77852522924732" x2="-36.32712640026804" y1="-19.098300562505273" y2="-50"/>
+<line stroke="black" stroke-linecap="round" stroke-width="1.5" x1="-36.32712640026804" x2="58.77852522924731" y1="-50" y2="-80.90169943749474"/>
+<line stroke="black" stroke-linecap="round" stroke-width="1.5" x1="58.77852522924731" x2="0.000000000000007105427357601002" y1="-80.90169943749474" y2="0.000000000000014210854715202004"/>
+<polygon fill="none" points="0,-10 6,6 -6,6" stroke="forestgreen" stroke-width="1.5" transform="translate(0.000000000000007105427357601002, 0.000000000000014210854715202004) rotate(0)"/>
+</svg>

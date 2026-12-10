@@ -22,6 +22,12 @@ pub enum Token {
     LBracket,
     #[token("]")]
     RBracket,
+    #[token("(")]
+    LParen,
+    #[token(")")]
+    RParen,
+    #[token("?")]
+    Question,
     #[token("<=")]
     Le,
     #[token(">=")]
@@ -68,21 +74,5 @@ impl Token {
                 | Self::Ge
                 | Self::Ne
         )
-    }
-
-    pub fn as_symbol_str(&self) -> Option<&'static str> {
-        match self {
-            Self::Plus => Some("+"),
-            Self::Minus | Self::UnaryMinus => Some("-"),
-            Self::Star => Some("*"),
-            Self::Slash => Some("/"),
-            Self::Lt => Some("<"),
-            Self::Gt => Some(">"),
-            Self::Eq => Some("="),
-            Self::Le => Some("<="),
-            Self::Ge => Some(">="),
-            Self::Ne => Some("<>"),
-            _ => None,
-        }
     }
 }

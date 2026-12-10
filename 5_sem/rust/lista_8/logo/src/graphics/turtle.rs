@@ -16,8 +16,6 @@ pub struct Turtle {
     pub visible: bool,
     pub pen_color: String,
     pub label_height: f64,
-    pub label_font: String,
-    pub scale: (f64, f64),
 }
 
 impl Default for Turtle {
@@ -29,8 +27,6 @@ impl Default for Turtle {
             visible: true,
             pen_color: "black".into(),
             label_height: 20.0,
-            label_font: "sans-serif".into(),
-            scale: (1.0, 1.0),
         }
     }
 }

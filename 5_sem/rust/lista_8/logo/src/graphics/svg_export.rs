@@ -69,12 +69,10 @@ fn compute_bounds(scene: &Scene, config: &SvgConfig) -> Bounds {
             text,
             pos,
             font_size,
-            scale,
             ..
         } => {
-            let max_scale = scale.0.abs().max(scale.1.abs()).max(1.0);
-            let approx_extent = (text.chars().count().max(1) as f64) * font_size * 0.65 * max_scale;
-            let pad = approx_extent.max(font_size * max_scale) + 20.0;
+            let approx_extent = (text.chars().count().max(1) as f64) * font_size * 0.65;
+            let pad = approx_extent.max(*font_size) + 20.0;
             acc.include_point(pos.x, -pos.y, pad)
         }
     });
@@ -88,7 +86,7 @@ fn compute_bounds(scene: &Scene, config: &SvgConfig) -> Bounds {
         })
 }
 
-fn render_turtle_marker(id: usize, turtle: &Turtle) -> Polygon {
+fn render_turtle_marker(turtle: &Turtle) -> Polygon {
     let transform = format!(
         "translate({}, {}) rotate({})",
         turtle.pos.x, -turtle.pos.y, turtle.heading_deg
@@ -99,8 +97,6 @@ fn render_turtle_marker(id: usize, turtle: &Turtle) -> Polygon {
         .set("stroke", "forestgreen")
         .set("stroke-width", 1.5)
         .set("transform", transform)
-        .set("data-role", "turtle")
-        .set("data-turtle-id", id)
 }
 
 pub fn to_document(scene: &Scene, config: &SvgConfig) -> Document {
@@ -138,25 +134,18 @@ pub fn to_document(scene: &Scene, config: &SvgConfig) -> Document {
             pos,
             heading_deg,
             font_size,
-            font_family,
             fill,
-            scale,
         } => {
-            let angle = heading_deg - 90.0;
-            let transform =
-                if (scale.0 - 1.0).abs() > f64::EPSILON || (scale.1 - 1.0).abs() > f64::EPSILON {
-                    format!(
-                        "translate({}, {}) rotate({}) scale({}, {})",
-                        pos.x, -pos.y, angle, scale.0, scale.1
-                    )
-                } else {
-                    format!("translate({}, {}) rotate({})", pos.x, -pos.y, angle)
-                };
-
+            let transform = format!(
+                "translate({}, {}) rotate({})",
+                pos.x,
+                -pos.y,
+                heading_deg - 90.0
+            );
             let label_el = Text::new(text.as_str())
                 .set("transform", transform)
                 .set("font-size", *font_size)
-                .set("font-family", font_family.as_str())
+                .set("font-family", "sans-serif")
                 .set("fill", fill.as_str());
             doc.add(label_el)
         }
@@ -164,9 +153,7 @@ pub fn to_document(scene: &Scene, config: &SvgConfig) -> Document {
 
     scene
         .turtles
-        .iter()
-        .filter(|(_, turtle)| turtle.visible)
-        .fold(doc, |doc, (&id, turtle)| {
-            doc.add(render_turtle_marker(id, turtle))
-        })
+        .values()
+        .filter(|turtle| turtle.visible)
+        .fold(doc, |doc, turtle| doc.add(render_turtle_marker(turtle)))
 }
